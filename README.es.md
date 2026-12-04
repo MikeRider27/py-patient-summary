@@ -42,7 +42,7 @@ app/
 ## Ejecutar
 
 ```bash
-docker compose up --build            # API en http://localhost:8000  (Swagger: /docs)
+docker compose up --build            # API en http://localhost:8010  (Swagger: /docs)
 docker compose run --rm api python -m pytest -q
 ```
 
@@ -61,9 +61,9 @@ docker compose run --rm api python -m pytest -q
 Ejemplo:
 
 ```bash
-curl -X POST localhost:8000/ips/\$generate -H "Content-Type: application/json" -d @examples/ips_request.json
-curl -X POST localhost:8000/mhd/iti-65     -H "Content-Type: application/json" -d @examples/ips_request.json
-curl "localhost:8000/ips?patient.identifier=urn:oid:2.16.858|C1234567"
+curl -X POST localhost:8010/ips/\$generate -H "Content-Type: application/json" -d @examples/ips_request.json
+curl -X POST localhost:8010/mhd/iti-65     -H "Content-Type: application/json" -d @examples/ips_request.json
+curl "localhost:8010/ips?patient.identifier=urn:oid:2.16.858|C1234567"
 ```
 
 ### Reglas del JSON de entrada

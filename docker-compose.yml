@@ -5,7 +5,7 @@ services:
       args:
         DEV: "true"
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8010}:8000"
     environment:
       IPS_FHIR_SERVER_URL: ${IPS_FHIR_SERVER_URL:-}
       IPS_FHIR_SERVER_TOKEN: ${IPS_FHIR_SERVER_TOKEN:-}
@@ -18,7 +18,7 @@ services:
     image: hapiproject/hapi:latest
     profiles: ["fhir"]
     ports:
-      - "8080:8080"
+      - "${HAPI_PORT:-8090}:8080"
     environment:
       hapi.fhir.fhir_version: R4
       hapi.fhir.allow_external_references: "true"
