@@ -1,62 +1,64 @@
 # py-patient-summary — IPS-LAC (RACSEL)
 
-Servicio en Python (FastAPI) que **genera, valida y publica Resúmenes Internacionales de Paciente (IPS)**
-según la guía de implementación RACSEL / PH4H: <https://ig.racsel.org/>
-(paquete `racsel.org#0.2.1`, FHIR R4 4.0.1, basada en IPS 2024Sep e IHE MHD 4.2.2).
+**English** | [Español](README.es.md)
 
-## Qué cubre de la guía
+A Python (FastAPI) service that **generates, validates and publishes International Patient Summaries (IPS)**
+following the RACSEL / PH4H implementation guide: <https://ig.racsel.org/>
+(package `racsel.org#0.2.1`, FHIR R4 4.0.1, based on IPS 2024Sep and IHE MHD 4.2.2).
 
-| Artefacto RACSEL | Implementación |
+## Guide coverage
+
+| RACSEL artifact | Implementation |
 |---|---|
-| `LACBundleIPS` | Bundle `document`: `identifier` (system + value), `timestamp`, Composition primero (bdl-11), sin otra Composition (bdl-ips-1), un único Patient, `fullUrl` únicos y referencias autocontenidas |
-| `LACCompositionIPS` | LOINC `60591-5`; `subject`, `custodian`, `author`, `date`, `title`; ≥3 secciones; obligatorias **Medicación 10160-0, Alergias 48765-2, Problemas 11450-4**; opcionales Inmunizaciones 11369-6, Procedimientos 47519-4, Antecedentes 11348-0; narrativa XHTML por sección; `emptyReason` (cmp-1 / ips-comp-1) |
-| `LACPatient` | `identifier:international` (PPN, `use=official`, OID país `urn:oid:2.16.<ISO numérico>`) + `identifier:national` (v2-0203 excepto PPN); lac-pat-1, lac-pat-2, ips-pat-1, `birthDate` 1..1 |
-| `LACOrganization` | `name`, una `address` con `country` ISO 3166 alfa-2 (v3-Country2), org-2/org-3 |
-| Perfiles IPS (Condition, AllergyIntolerance, MedicationStatement, Immunization, Procedure, Practitioner) | `meta.profile` IPS, elementos obligatorios, `data-absent-reason` cuando la fecha es desconocida, códigos `absent-unknown-uv-ips` para "sin … conocidos" |
-| `LACBundleTransactionMHD` (ITI-65) | Transacción con `LACList` (SubmissionSet: `ihe-sourceId`, uniqueId, entryUUID, `current`/`working`), `LACDocReference` (masterIdentifier OID 2.25, `attachment.url` → documento), el `LACBundleIPS` y el `LACPatient` (create condicional por pasaporte). Slicing cerrado validado |
-| Consumo (ITI-67 / ITI-68) | Búsqueda de DocumentReference por `patient.identifier` y recuperación del Bundle |
+| `LACBundleIPS` | `document` Bundle: `identifier` (system + value), `timestamp`, Composition first (bdl-11), no other Composition (bdl-ips-1), exactly one Patient, unique `fullUrl`s and self-contained references |
+| `LACCompositionIPS` | LOINC `60591-5`; `subject`, `custodian`, `author`, `date`, `title`; ≥3 sections; required **Medications 10160-0, Allergies 48765-2, Problems 11450-4**; optional Immunizations 11369-6, Procedures 47519-4, Past Illness 11348-0; XHTML narrative per section; `emptyReason` (cmp-1 / ips-comp-1) |
+| `LACPatient` | `identifier:international` (PPN, `use=official`, country OID `urn:oid:2.16.<ISO numeric>`) + `identifier:national` (v2-0203 except PPN); lac-pat-1, lac-pat-2, ips-pat-1, `birthDate` 1..1 |
+| `LACOrganization` | `name`, one `address` with ISO 3166 alpha-2 `country` (v3-Country2), org-2/org-3 |
+| IPS profiles (Condition, AllergyIntolerance, MedicationStatement, Immunization, Procedure, Practitioner) | IPS `meta.profile`, mandatory elements, `data-absent-reason` for unknown dates, `absent-unknown-uv-ips` codes for "no known …" |
+| `LACBundleTransactionMHD` (ITI-65) | Transaction with `LACList` (SubmissionSet: `ihe-sourceId`, uniqueId, entryUUID, `current`/`working`), `LACDocReference` (2.25 OID masterIdentifier, `attachment.url` → document), the `LACBundleIPS` and the `LACPatient` (conditional create by passport). Closed slicing is validated |
+| Consumer (ITI-67 / ITI-68) | Find DocumentReference by `patient.identifier` and retrieve the Bundle |
 
-El validador interno ([app/validation/validator.py](app/validation/validator.py)) aplica estas reglas
-de negocio rápido y sin dependencias. **No reemplaza** al validador oficial de HL7 con el paquete
-`racsel.org#0.2.1` (ver "Validación oficial").
+The built-in validator ([app/validation/validator.py](app/validation/validator.py)) enforces these business
+rules quickly and without dependencies. It does **not** replace the official HL7 validator with the
+`racsel.org#0.2.1` package (see "Official validation").
 
-## Arquitectura
+## Architecture
 
 ```
 app/
-  constants.py          URLs canónicas, códigos LOINC de secciones, OIDs de países, value sets
-  schemas.py            Modelo de entrada (JSON simple, validado con Pydantic)
+  constants.py          Canonical URLs, section LOINC codes, country OIDs, value sets
+  schemas.py            Input model (simple JSON, validated with Pydantic)
   builders/
-    resources.py        Patient, Organization, Practitioner y recursos clínicos IPS
-    ips.py              Composition + Bundle documento (LACBundleIPS)
-    mhd.py              Transacción ITI-65 (LACBundleTransactionMHD)
-    narrative.py        Narrativa XHTML de las secciones
-  validation/validator.py  Reglas RACSEL/IPS/MHD -> OperationOutcome
-  fhir/gateway.py       Servidor FHIR: en memoria (por defecto) o HTTP (cualquier FHIR R4)
-  service.py            Casos de uso
-  main.py               API REST
+    resources.py        Patient, Organization, Practitioner and IPS clinical resources
+    ips.py              Composition + document Bundle (LACBundleIPS)
+    mhd.py              ITI-65 transaction (LACBundleTransactionMHD)
+    narrative.py        XHTML section narrative
+  validation/validator.py  RACSEL/IPS/MHD rules -> OperationOutcome
+  fhir/gateway.py       FHIR server: in-memory (default) or HTTP (any FHIR R4 server)
+  service.py            Use cases
+  main.py               REST API
 ```
 
-## Ejecutar
+## Running
 
 ```bash
-docker compose up --build            # API en http://localhost:8000  (Swagger: /docs)
+docker compose up --build            # API at http://localhost:8000  (Swagger: /docs)
 docker compose run --rm api python -m pytest -q
 ```
 
 ## API
 
-| Método | Ruta | Descripción |
+| Method | Path | Description |
 |---|---|---|
-| POST | `/ips/$generate` | JSON simple → `LACBundleIPS` validado |
-| POST | `/ips/$validate` | Bundle documento o transacción ITI-65 → `OperationOutcome` (422 si hay errores) |
-| POST | `/mhd/$build-iti65` | JSON simple o documento → transacción ITI-65 (sin enviarla) |
-| POST | `/mhd/iti-65` | Publica (JSON simple, documento o transacción) en el servidor FHIR |
+| POST | `/ips/$generate` | Simple JSON → validated `LACBundleIPS` |
+| POST | `/ips/$validate` | Document Bundle or ITI-65 transaction → `OperationOutcome` (422 on errors) |
+| POST | `/mhd/$build-iti65` | Simple JSON or document → ITI-65 transaction (not sent) |
+| POST | `/mhd/iti-65` | Publishes (simple JSON, document or transaction) to the FHIR server |
 | GET | `/mhd/DocumentReference?patient.identifier=system\|value` | ITI-67 |
 | GET | `/mhd/Bundle/{id}` | ITI-68 |
-| GET | `/ips?patient.identifier=system\|value` | Último IPS del paciente |
+| GET | `/ips?patient.identifier=system\|value` | Latest IPS for the patient |
 
-Ejemplo:
+Example:
 
 ```bash
 curl -X POST localhost:8000/ips/\$generate -H "Content-Type: application/json" -d @examples/ips_request.json
@@ -64,47 +66,47 @@ curl -X POST localhost:8000/mhd/iti-65     -H "Content-Type: application/json" -
 curl "localhost:8000/ips?patient.identifier=urn:oid:2.16.858|C1234567"
 ```
 
-### Reglas del JSON de entrada
+### Input JSON rules
 
-- `patient.passport` y al menos un `patient.national_ids` son obligatorios (los exige `LACPatient`).
-  Si no se da `system`, se usa el OID del país `urn:oid:2.16.<ISO numérico>` (p. ej. UY → `urn:oid:2.16.858`).
-  **Configurad el OID real de cada país/registro** con `system`.
-- `system` de los códigos acepta alias: `snomed`, `loinc`, `icd10`, `icd11`, `atc`, `edqm`, `ucum`.
-- Listas clínicas: omitida/`null` = "sin información" (`emptyReason=unavailable` en las secciones
-  obligatorias); `[]` en una sección opcional la incluye vacía; `no_known_allergies|medications|problems: true`
-  declara explícitamente que no hay (códigos IPS `absent-unknown`).
-- Fechas: `YYYY`, `YYYY-MM`, `YYYY-MM-DD` o dateTime con zona horaria.
+- `patient.passport` and at least one `patient.national_ids` entry are required (enforced by `LACPatient`).
+  If `system` is omitted, the country OID `urn:oid:2.16.<ISO numeric>` is used (e.g. UY → `urn:oid:2.16.858`).
+  **Set each country's/registry's real OID** via `system`.
+- Code `system` accepts aliases: `snomed`, `loinc`, `icd10`, `icd11`, `atc`, `edqm`, `ucum`.
+- Clinical lists: omitted/`null` = "no information" (`emptyReason=unavailable` for required sections);
+  `[]` for an optional section includes it empty; `no_known_allergies|medications|problems: true`
+  states explicitly that there are none (IPS `absent-unknown` codes).
+- Dates: `YYYY`, `YYYY-MM`, `YYYY-MM-DD` or a dateTime with time zone.
 
-## Integración con un servidor FHIR
+## FHIR server integration
 
-Por defecto se usa un servidor FHIR **en memoria** (se pierde al reiniciar). Para usar uno real basta con
-definir la URL; no hace falta cambiar código:
+An **in-memory** FHIR server is used by default (data is lost on restart). To use a real one, just set the
+URL — no code changes needed:
 
 ```bash
-# HAPI FHIR local incluido en docker compose
+# Local HAPI FHIR included in docker compose
 IPS_FHIR_SERVER_URL=http://hapi:8080/fhir docker compose --profile fhir up --build
 ```
 
-Variables (ver [.env.example](.env.example)): `IPS_FHIR_SERVER_URL`, `IPS_FHIR_SERVER_TOKEN` (Bearer),
-`IPS_FHIR_SERVER_TIMEOUT`, `IPS_SOURCE_ID` (OID del Document Source), `IPS_FORMAT_CODE`.
+Variables (see [.env.example](.env.example)): `IPS_FHIR_SERVER_URL`, `IPS_FHIR_SERVER_TOKEN` (Bearer),
+`IPS_FHIR_SERVER_TIMEOUT`, `IPS_SOURCE_ID` (Document Source OID), `IPS_FORMAT_CODE`.
 
-Requisitos para el servidor: transacciones FHIR R4, búsqueda encadenada `DocumentReference?patient.identifier=`
-y `ifNoneExist` (create condicional). La integración con un servidor real **aún no está probada**.
+Server requirements: FHIR R4 transactions, chained search `DocumentReference?patient.identifier=` and
+`ifNoneExist` (conditional create). Integration with a real server **has not been tested yet**.
 
-## Validación oficial
+## Official validation
 
-Para conformidad completa con los StructureDefinitions, validad la salida con el validador de HL7:
+For full conformance against the StructureDefinitions, validate the output with the HL7 validator:
 
 ```bash
 java -jar validator_cli.jar ips.json -version 4.0.1 -ig racsel.org#0.2.1
 ```
 
-## Notas sobre la guía
+## Notes on the guide
 
-- La guía está en **borrador (0.2.1)**. Algunos ejemplos publicados usan `urn:oid.2.16…` (punto en vez de
-  dos puntos), lo que incumple su propia regla lac-pat-2; este sistema aplica la regla tal como está escrita.
-- `DocumentReference.content.format` usa `urn:ihe:iti:xds-sd:text:2008` como los ejemplos RACSEL; se puede
-  cambiar con `IPS_FORMAT_CODE`.
-- Aún no implementado: perfiles ICVP (`LACCompositionICVP`), Interconsulta Transfronteriza (`LACCompositionIT`,
-  `LACServiceRequestIT`) y Medication Overview (`LACCompositionMeOw`), ni las secciones IPS de resultados,
-  signos vitales, dispositivos, etc. (el validador ya reconoce sus códigos LOINC).
+- The guide is a **draft (0.2.1)**. Some published examples use `urn:oid.2.16…` (a dot instead of a colon),
+  which breaks the guide's own lac-pat-2 rule; this system enforces the rule as written.
+- `DocumentReference.content.format` uses `urn:ihe:iti:xds-sd:text:2008`, as in the RACSEL examples; change it
+  with `IPS_FORMAT_CODE`.
+- Not implemented yet: ICVP profiles (`LACCompositionICVP`), Cross-Border Consultation (`LACCompositionIT`,
+  `LACServiceRequestIT`) and Medication Overview (`LACCompositionMeOw`), nor the IPS results, vital signs,
+  devices, etc. sections (the validator already recognizes their LOINC codes).
