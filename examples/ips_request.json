@@ -1,0 +1,83 @@
+{
+  "patient": {
+    "passport": { "value": "C1234567", "country": "UY" },
+    "national_ids": [ { "value": "4.123.456-7", "type": "NI", "country": "UY" } ],
+    "given": ["María", "José"],
+    "family": "Pérez Rodríguez",
+    "birth_date": "1980-05-14",
+    "gender": "female",
+    "contact": { "phone": "+598 99 123 456" },
+    "addresses": [ { "use": "home", "city": "Montevideo", "country": "UY" } ],
+    "language": "es"
+  },
+  "custodian": {
+    "name": "Hospital de Ejemplo",
+    "address": { "line": ["Av. Ejemplo 1234"], "city": "Montevideo", "country": "UY" },
+    "contact": { "phone": "+598 2 123 4567" },
+    "type": { "system": "http://terminology.hl7.org/CodeSystem/organization-type", "code": "prov", "display": "Healthcare Provider" }
+  },
+  "author": {
+    "given": ["Juan"],
+    "family": "Gómez",
+    "qualification": { "system": "http://terminology.hl7.org/CodeSystem/v2-0360", "code": "MD", "display": "Doctor of Medicine" }
+  },
+  "problems": [
+    {
+      "code": { "coding": [
+        { "system": "snomed", "code": "44054006", "display": "Diabetes mellitus type 2" },
+        { "system": "icd10", "code": "E11.9", "display": "Type 2 diabetes mellitus without complications" }
+      ] },
+      "onset": "2015-03"
+    },
+    {
+      "code": { "coding": [
+        { "system": "snomed", "code": "38341003", "display": "Hypertensive disorder, systemic arterial" },
+        { "system": "icd10", "code": "I10", "display": "Essential (primary) hypertension" }
+      ] },
+      "onset": "2018"
+    }
+  ],
+  "allergies": [
+    {
+      "code": { "system": "snomed", "code": "373270004", "display": "Substance with penicillin structure and antibacterial mechanism of action" },
+      "type": "allergy",
+      "category": ["medication"],
+      "criticality": "high",
+      "reactions": [ { "manifestations": [ { "system": "snomed", "code": "271807003", "display": "Eruption of skin" } ], "severity": "moderate" } ]
+    }
+  ],
+  "medications": [
+    {
+      "medication": { "coding": [ { "system": "atc", "code": "A10BA02", "display": "metformin" } ], "text": "Metformina 850 mg comprimido" },
+      "effective_start": "2015-03",
+      "dosage_text": "1 comprimido cada 12 horas",
+      "route": { "system": "edqm", "code": "20053000", "display": "Oral use" }
+    },
+    {
+      "medication": { "coding": [ { "system": "atc", "code": "C09AA02", "display": "enalapril" } ], "text": "Enalapril 10 mg comprimido" },
+      "effective_start": "2018-06",
+      "dosage_text": "1 comprimido por día",
+      "route": { "system": "edqm", "code": "20053000", "display": "Oral use" }
+    }
+  ],
+  "immunizations": [
+    {
+      "vaccine": { "system": "atc", "code": "J07BL01", "display": "yellow fever, live attenuated" },
+      "occurrence": "2019-11-02",
+      "dose_number": 1,
+      "lot_number": "YF-2019-001",
+      "target_diseases": [ { "system": "snomed", "code": "16541001", "display": "Yellow fever" } ]
+    }
+  ],
+  "procedures": [
+    { "code": { "system": "snomed", "code": "80146002", "display": "Appendectomy" }, "performed": "2001-08" }
+  ],
+  "past_illnesses": [
+    {
+      "code": { "coding": [ { "system": "snomed", "code": "74400008", "display": "Appendicitis" } ] },
+      "clinical_status": "resolved",
+      "onset": "2001-08",
+      "abatement": "2001-08"
+    }
+  ]
+}
